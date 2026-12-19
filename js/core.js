@@ -1,6 +1,6 @@
 'use strict';
 /* ===== core: state, helpers, calculations, UI primitives, rest timer ===== */
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const STORE_KEY = 'gymlog.v1';
 const KG_LB = 2.20462262185;
 const DAY = 864e5;
@@ -198,7 +198,34 @@ function progGoal(id) {
   const inc = g.inc || fromDisp(isKg() ? (lower ? 5 : 2.5) : (lower ? 10 : 5));
   return { lo, hi, inc, custom: !!(g.min || g.max || g.inc) };
 }
-function roundKg(kg) { const step = fromDisp(Math.min(...S.settings.plates[unitLbl()]) * 2) || 1; return Math.round(kg / step) * step; }
+const barKg = () => fromDisp(S.settings.bar[unitLbl()]);
+/** smallest change a barbell can make: a pair of your smallest plates */
+const loadStep = () => fromDisp(Math.min(...S.settings.plates[unitLbl()]) * 2) || 0;
+const isPlateLoaded = def => def.equip === 'Barbell' || def.equip === 'Smith Machine';
+/** round a target weight to one you can actually use. Barbells snap to plate pairs on top of the bar; Smith machines to
+ *  plate pairs; dumbbells, cables and machines stay on the grid of the weight you last used, in steps of that exercise's increment. */
+function roundLoad(id, kg, from) {
+  const def = getEx(id), eps = 1e-6;
+  if (isPlateLoaded(def)) {
+    const step = loadStep(); if (!step) return kg;
+    const bar = def.equip === 'Barbell' ? barKg() : 0;
+    return Math.max(bar, bar + Math.round((kg - bar) / step + eps) * step);
+  }
+  const inc = progGoal(id).inc; if (!(inc > 0)) return kg;
+  return Math.max(0, from + Math.round((kg - from) / inc + eps) * inc);
+}
+/** one step up from `from`, never a no-op: if the increment is smaller than the plates allow, the smallest loadable jump is used */
+function stepUp(id, from, inc) {
+  const w = roundLoad(id, from + inc, from);
+  return w > from + 1e-6 ? w : from + (isPlateLoaded(getEx(id)) ? loadStep() || inc : inc);
+}
+/** about 10% lighter, and always at least one step lighter */
+function stepDown(id, from) {
+  const w = roundLoad(id, from * 0.9, from);
+  if (w < from - 1e-6) return w;
+  const def = getEx(id), step = isPlateLoaded(def) ? loadStep() : progGoal(id).inc, floor = def.equip === 'Barbell' ? barKg() : 0;
+  return Math.max(floor, from - step);
+}
 const sessionWork = sess => { const n = sess.sets.filter(s => s.t === 'N' || s.t === 'F'); return n.length ? n : sess.sets.filter(s => s.t !== 'W'); };
 function suggestNext(id, w) {
   const def = getEx(id); if (!S.settings.tips) return null;
@@ -211,12 +238,12 @@ function suggestNext(id, w) {
   const at = work.filter(s => (s.w || 0) >= ww - 1e-6), minR = Math.min(...at.map(s => s.r || 0)), gap = dayDiff(w.start, last.w.start);
   const base = { last: { w: ww, reps: at.map(s => s.r) }, goal: g, gap, n: at.length };
   const u = unitLbl(), tgt = g.lo === g.hi ? g.hi : g.lo + '–' + g.hi;
-  if (gap >= 28) return { ...base, kind: 'return', w: roundKg(ww * 0.9), reps: g.lo, why: `${gap} days since you last did this – ease back in at about 90% and build up again.` };
-  if (minR >= g.hi) return { ...base, kind: 'up', w: roundKg(ww + g.inc), reps: g.lo, why: `Every set hit ${g.hi} reps at ${fmtW(ww)} ${u} – time to go up ${fmtNum(toDisp(g.inc))} ${u}.` };
+  if (gap >= 28) return { ...base, kind: 'return', w: roundLoad(id, ww * 0.9, ww), reps: g.lo, why: `${gap} days since you last did this – ease back in at about 90% and build up again.` };
+  if (minR >= g.hi) { const up = stepUp(id, ww, g.inc); return { ...base, kind: 'up', w: up, reps: g.lo, why: `Every set hit ${g.hi} reps at ${fmtW(ww)} ${u} – time to go up ${fmtNum(toDisp(up - ww))} ${u}.` }; }
   if (minR >= g.lo) return { ...base, kind: 'reps', w: ww, reps: Math.min(g.hi, minR + 1), why: `Stay at ${fmtW(ww)} ${u} and aim for ${Math.min(g.hi, minR + 1)} reps on every set. Go up once all sets reach ${g.hi}.` };
   const prev = ss[1]; let twice = false;
   if (prev) { const pw = sessionWork(prev), pww = Math.max(0, ...pw.map(s => s.w || 0)); twice = pww >= ww - 1e-6 && Math.min(...pw.filter(s => (s.w || 0) >= pww - 1e-6).map(s => s.r || 0)) < g.lo; }
-  if (twice) return { ...base, kind: 'deload', w: roundKg(ww * 0.9), reps: Math.round((g.lo + g.hi) / 2), why: `You missed ${g.lo} reps at this weight two sessions in a row – drop about 10% and rebuild.` };
+  if (twice) return { ...base, kind: 'deload', w: stepDown(id, ww), reps: Math.round((g.lo + g.hi) / 2), why: `You missed ${g.lo} reps at this weight two sessions in a row – drop about 10% and rebuild.` };
   return { ...base, kind: 'hold', w: ww, reps: g.lo, why: `A set came up short of ${g.lo} reps – repeat ${fmtW(ww)} ${u} and get ${tgt} on every set.` };
 }
 function suggestCardio(ss, w) {

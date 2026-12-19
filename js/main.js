@@ -25,6 +25,7 @@ renderNav();
 renderView();
 if (S.rest) showRestBar();
 if (S.active) wakeOn();
+syncIfStale();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   const hadController = !!navigator.serviceWorker.controller;

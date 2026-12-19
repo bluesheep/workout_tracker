@@ -65,7 +65,9 @@ function trainHTML() {
   const needBackup = S.workouts.length && Date.now() - (S.settings.lastBackup || 0) > 14 * DAY;
   let h = `<h1>${new Date().getHours() < 12 ? 'Morning' : new Date().getHours() < 18 ? 'Afternoon' : 'Evening'} 👋</h1>`;
   if (!storageOK) h += `<div class="card warn">⚠️ Saving is blocked in this browser (private mode?). Your data will be lost when you close the page.</div>`;
-  if (needBackup) h += `<div class="card warn"><b>Back up your data</b><p class="muted">Everything lives in this browser only. ${S.settings.lastBackup ? 'Last backup ' + relDay(S.settings.lastBackup).toLowerCase() + '.' : 'You have never exported a backup.'}</p><button class="btn sm primary" data-act="export-json">Export backup</button></div>`;
+  if (needBackup) h += syncOn()
+    ? `<div class="card warn"><b>Automatic backup is failing</b><p class="muted">${esc(syncStatusText())}</p><button class="btn sm primary" data-act="sync-now">Try again</button></div>`
+    : `<div class="card warn"><b>Back up your data</b><p class="muted">Everything lives in this browser only. ${S.settings.lastBackup ? 'Last backup ' + relDay(S.settings.lastBackup).toLowerCase() + '.' : 'You have never saved a backup.'} Turn on automatic backup in Settings, or save a copy now.</p><button class="btn sm primary" data-act="backup-file">Save backup</button></div>`;
   h += `<div class="card goal"><div><small>This week</small><div class="big">${n}<span class="muted"> / ${g} sessions</span></div><div class="dots">${dots}</div></div>
     <div class="streak"><b>${streak}</b><small>week streak 🔥</small></div></div>`;
   const nx = nextInRotation();
@@ -321,7 +323,8 @@ function settingsHTML() {
     <div class="srow"><span>Weekly session goal</span><input class="field sm" inputmode="numeric" data-in="set" data-k="goal" value="${s.goal}"></div>
     <div class="srow"><span>Bar weight (${u})</span><input class="field sm" inputmode="decimal" data-in="set" data-k="bar" value="${s.bar[u]}"></div>
     <div class="srow col"><span>Plates (${u}, per side)</span><input class="field" data-in="set" data-k="plates" value="${s.plates[u].join(', ')}"></div></div>
-    <h2>Data</h2><div class="card"><p class="muted">Your data is stored only in this browser. Export a backup now and then – especially before clearing browser data.</p>
+    ${syncCardHTML()}
+    <h2>Data</h2><div class="card"><p class="muted">Your data is stored in this browser${syncOn() ? ' and backed up to GitHub' : ' only. Export a backup now and then – especially before clearing browser data'}.</p>
     <div class="btnrow wrap"><button class="btn" data-act="export-json">Export JSON</button><button class="btn" data-act="export-csv">Export CSV</button><button class="btn" data-act="import-json">Import…</button></div>
     <input type="file" id="import-file" accept="application/json,.json" hidden>
     <small class="muted">${S.workouts.length} workouts · last backup ${s.lastBackup ? relDay(s.lastBackup).toLowerCase() : 'never'}</small>
@@ -368,11 +371,7 @@ function download(name, text, mime) {
   const a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type: mime }));
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-ACT['export-json'] = () => {
-  S.settings.lastBackup = Date.now(); saveNow();
-  download(`gym-log-backup-${dayKey(Date.now())}.json`, JSON.stringify({ app: 'gym-log', exported: new Date().toISOString(), ...S }, null, 1), 'application/json');
-  toast('Backup exported'); if (TAB === 'train' || TAB === 'settings') renderView();
-};
+ACT['export-json'] = el => ACT['backup-file'](el);
 ACT['export-csv'] = () => {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"', rows = [['date', 'workout', 'exercise', 'muscle', 'set', 'type', 'weight_kg', 'reps_or_seconds', 'distance_m', 'split_500m_s', 'est_1rm_kg', 'notes'].join(',')];
   S.workouts.slice().reverse().forEach(w => w.exercises.forEach(e => { const d = getEx(e.exId); e.sets.forEach((s, i) => rows.push([q(new Date(w.start).toISOString()), q(w.name), q(exLabel(d)), q(d.muscle), i + 1, s.t, s.w ?? '', s.r, s.d ?? '', s.d > 0 ? rnd(splitOf(s), 1) : '', d.type === 'wr' ? rnd(e1rm(s.w || 0, s.r), 1) : '', q(e.note || '')].join(','))); }));
@@ -383,11 +382,16 @@ document.addEventListener('change', async e => {
   if (e.target.id !== 'import-file' || !e.target.files[0]) return;
   const f = e.target.files[0]; e.target.value = '';
   let d; try { d = JSON.parse(await f.text()); } catch (err) { toast('That file is not valid JSON'); return; }
-  if (!d || !Array.isArray(d.workouts)) { toast('Not a Gym Log backup'); return; }
-  const k = await choiceDlg('Import backup', [
+  if (await importData(d)) syncBackup();
+});
+/** merge or replace from a parsed backup (file or GitHub). Resolves to 'merge' / 'replace', or null if cancelled. */
+async function importData(d, title = 'Import backup') {
+  if (!d || !Array.isArray(d.workouts)) { toast('Not a Gym Log backup'); return null; }
+  const k = await choiceDlg(title, [
     { key: 'merge', label: 'Merge', sub: 'Add anything that is missing, keep what you have' },
-    { key: 'replace', label: 'Replace everything', sub: 'Overwrite all current data', danger: true }], `${d.workouts.length} workouts in file`);
-  if (!k) return;
+    { key: 'replace', label: 'Replace everything', sub: 'Overwrite all current data on this device', danger: true }], `${d.workouts.length} workouts in backup`);
+  if (!k) return null;
+  delete d.app; delete d.exported;
   if (k === 'replace') { S = normalizeState(d); }
   else {
     const have = (arr, id) => arr.some(x => x.id === id);
@@ -398,4 +402,5 @@ document.addEventListener('change', async e => {
     sortWorkouts();
   }
   saveNow(); applyTheme(); renderView(); toast('Import complete');
-});
+  return k;
+}

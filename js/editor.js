@@ -215,6 +215,7 @@ function goalSheet(id) {
   const sh = openSheet({ title: 'Progression target', cls: 'dlg', body: `<p class="muted">Used for the “time to go up” guidance. Barbell lifts default to 5 × 5: hit every rep on every set and you’ll be prompted to add weight.</p>
     <div class="two"><div><label>Min reps</label><input class="field" id="g-lo" inputmode="numeric" value="${g.lo}"></div><div><label>Top reps</label><input class="field" id="g-hi" inputmode="numeric" value="${g.hi}"></div></div>
     <label>Weight step (${u})</label><input class="field" id="g-inc" inputmode="decimal" value="${fmtNum(toDisp(g.inc))}">
+    ${isPlateLoaded(getEx(id)) && loadStep() ? `<small class="muted">Smallest jump your plates allow: ${fmtNum(toDisp(loadStep()))} ${u} (a pair of ${fmtNum(Math.min(...S.settings.plates[u]))} ${u}). Steps that can’t be loaded are rounded to it – add fractional plates in Settings to go smaller.</small>` : ''}
     <div class="btnrow"><button class="btn ghost" data-r="reset">Reset</button><button class="btn primary" data-r="ok">Save</button></div>` });
   sh.el.addEventListener('click', e => {
     const b = e.target.closest('[data-r]'); if (!b) return;
@@ -258,7 +259,6 @@ ACT.exmenu = async el => {
   }
   save(); refresh();
 };
-function barKg() { return fromDisp(S.settings.bar[unitLbl()]); }
 function addWarmups(ei) {
   const w = curW(), ex = w.exercises[ei];
   const top = Math.max(0, ...ex.sets.filter(s => s.t !== 'W').map(s => s.w || 0));
@@ -300,6 +300,7 @@ ACT.finish = async () => {
     <label>Workout name</label><input class="field" id="f-name" value="${esc(c.name)}" maxlength="60">
     ${tpl ? `<label class="chkrow"><input type="checkbox" id="f-upd"> Update “${esc(tpl.name)}” template with this workout</label>` : ''}
     <label class="chkrow"><input type="checkbox" id="f-new"> Save as new template</label>
+    ${syncOn() ? '' : `<label class="chkrow"><input type="checkbox" id="f-bak" ${Date.now() - (S.settings.lastBackup || 0) > 7 * DAY ? 'checked' : ''}> Save a backup copy</label>`}
     <div class="btnrow"><button class="btn ghost" data-r="0">Keep training</button><button class="btn primary" data-r="1">Save workout</button></div>`});
   sh.el.addEventListener('click', e => {
     const b = e.target.closest('[data-r]'); if (!b) return;
@@ -309,6 +310,8 @@ ACT.finish = async () => {
     if ($('#f-new', sh.el).checked) S.templates.push(templateFrom(c));
     S.workouts.push(c); sortWorkouts();
     S.active = null; stopRest(); wakeOff(); saveNow(); sh.close();
+    if ($('#f-bak', sh.el) && $('#f-bak', sh.el).checked) saveBackupFile();   // synchronous with the tap, so the share sheet is allowed
+    syncBackup();
     toast(prList.length ? `Saved · 🏆 ${prList.length} PR${prList.length > 1 ? 's' : ''}!` : 'Workout saved 💪', 3200);
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     renderView(); window.scrollTo(0, 0);
@@ -325,11 +328,11 @@ ACT['ed-save'] = () => {
   c.name = (c.name || '').trim() || defaultName(c.start);
   const i = S.workouts.findIndex(x => x.id === c.id);
   if (i >= 0) S.workouts[i] = c; else S.workouts.push(c);
-  sortWorkouts(); saveNow(); closeEditor(); toast('Workout saved');
+  sortWorkouts(); saveNow(); closeEditor(); toast('Workout saved'); syncBackup();
 };
 ACT['ed-delete'] = async () => {
   if (!await confirmDlg({ title: 'Delete workout?', msg: 'This cannot be undone.', ok: 'Delete', danger: true })) return;
-  S.workouts = S.workouts.filter(x => x.id !== curW().id); saveNow(); closeEditor(); toast('Workout deleted');
+  S.workouts = S.workouts.filter(x => x.id !== curW().id); saveNow(); closeEditor(); toast('Workout deleted'); syncBackup();
 };
 ACT['rest-adj'] = el => adjustRest(+el.dataset.d);
 ACT['rest-skip'] = () => stopRest();
