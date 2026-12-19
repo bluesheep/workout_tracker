@@ -1,6 +1,6 @@
 'use strict';
 /* ===== core: state, helpers, calculations, UI primitives, rest timer ===== */
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const STORE_KEY = 'gymlog.v1';
 const KG_LB = 2.20462262185;
 const DAY = 864e5;
@@ -18,7 +18,7 @@ function defaultState() {
   return {
     v: 1, created: Date.now(), seeded: false,
     settings: {
-      tips: true, units: 'kg', rest: 90, autoRest: true, sound: true, vibrate: true, wake: true,
+      tips: true, budget: 60, units: 'kg', rest: 90, autoRest: true, sound: true, vibrate: true, wake: true,
       theme: 'auto', accent: '#ff7a3d', goal: 4, lastBackup: 0,
       bar: { kg: 20, lb: 45 },
       plates: { kg: [25, 20, 15, 10, 5, 2.5, 1.25], lb: [45, 35, 25, 10, 5, 2.5] },
@@ -38,18 +38,19 @@ function normalizeState(d) {
   s.workouts.sort((a, b) => b.start - a.start);
   return s;
 }
-function seedTemplates(st) {
-  st.templates = SEED_TEMPLATES.map(t => ({
-    id: uid(), name: t.name, created: Date.now(),
-    ex: t.ex.map(([n, e, sets, reps]) => ({ exId: exId(n, e), rest: null, sets: Array.from({ length: sets }, () => ({ t: 'N', w: null, r: reps })) })),
+function seedTemplates(st, minV = 0) {
+  SEED_TEMPLATES.filter(t => t.v > minV && !st.templates.some(x => x.name === t.name)).forEach(t => st.templates.push({
+    id: uid(), name: t.name, created: Date.now(), ...(t.rot ? { rot: t.rot, order: t.order } : {}),
+    ex: t.ex.map(([n, e, sets, reps, rest]) => ({ exId: exId(n, e), rest: rest || null, sets: Array.from({ length: sets }, () => ({ t: 'N', w: null, r: reps })) })),
   }));
-  st.seeded = true;
+  st.seeded = true; st.seedV = SEED_VERSION;
 }
 function loadState() {
   let d = null;
   try { d = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { console.warn('load failed', e); }
   const st = normalizeState(d);
   if (!d) seedTemplates(st);
+  else if ((st.seedV || 1) < SEED_VERSION) seedTemplates(st, st.seedV || 1);   // add newly shipped starter templates once
   return st;
 }
 let S = loadState();
@@ -223,6 +224,40 @@ function suggestCardio(ss, w) {
   const b = sets.reduce((a, s) => s.d > a.d ? s : a), sp = splitOf(b), target = Math.max(1, sp - 1);
   return { kind: 'pace', d: b.d, r: Math.round(b.d * target / 500), split: target, last: { d: b.d, r: b.r, split: sp },
     why: `Last time: ${fmtDist(b.d)} in ${fmtClock(b.r)} (${fmtSplit(sp)}/500m). Try the same distance about 1 s/500m faster, or hold the pace for ~10% more distance.` };
+}
+
+/* ---------- time planning (for people with an hour at the gym) ---------- */
+const SET_SECS = 45;         // time under the bar per set, excluding rest
+const WARMUP_SECS = 120;     // allowance per weighted exercise for warm-up sets
+const CARDIO_DEFAULT = 600;  // 10 min when there is no history
+/** estimated seconds to complete the undone sets of a workout */
+function estLeft(w) {
+  let t = 0;
+  w.exercises.forEach(ex => {
+    const type = getEx(ex.exId).type, rest = ex.rest || S.settings.rest;
+    const prev = (type === 'cardio' || type === 'time') ? prevOf(ex.exId, w) : null;
+    ex.sets.forEach((s, i) => {
+      if (s.done) return;
+      if (type === 'cardio') { const p = prev.N[i]; t += p && p.r ? p.r : CARDIO_DEFAULT; }
+      else if (type === 'time') t += 60;
+      else t += SET_SECS + (s.t === 'W' ? rest / 2 : rest);
+    });
+    if ((type === 'wr') && ex.sets.some(s => !s.done && s.t !== 'W') && !ex.sets.some(s => s.t === 'W')) t += WARMUP_SECS;
+  });
+  return t;
+}
+function estTemplate(tpl) {
+  const w = { id: '', start: Date.now(), exercises: tpl.ex.map(e => ({ exId: e.exId, rest: e.rest, sets: e.sets.map(s => ({ ...s, done: false })) })) };
+  return estLeft(w);
+}
+/** the next template in an alternating rotation (A -> B -> A ...) */
+function nextInRotation() {
+  const grp = S.templates.filter(t => t.rot).sort((a, b) => (a.order || 0) - (b.order || 0));
+  if (grp.length < 2) return null;
+  const last = S.workouts.find(w => grp.some(t => t.id === w.tplId));
+  if (!last) return grp[0];
+  const i = grp.findIndex(t => t.id === last.tplId);
+  return grp[(i + 1) % grp.length];
 }
 
 /* ---------- toasts, sheets, dialogs ---------- */

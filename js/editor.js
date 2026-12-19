@@ -7,6 +7,14 @@ const curW = () => EDIT ? EDIT.w : S.active;
 const isLive = () => !EDIT;
 const ix = el => ({ ei: +el.dataset.ei, si: +el.dataset.si });
 
+function timeLine(w) {
+  const left = estLeft(w); if (!(left > 0)) return '';
+  const elapsed = (Date.now() - w.start) / 1000, total = elapsed + left, budget = (S.settings.budget || 60) * 60;
+  const over = total - budget;
+  return over > 60
+    ? `<span class="over">⏱ ~${Math.round(left / 60)} min left · finishing ≈ ${Math.round(over / 60)} min over your ${S.settings.budget} min</span>`
+    : `<span>⏱ ~${Math.round(left / 60)} min left · on track for ≈ ${Math.round(total / 60)} min</span>`;
+}
 function setHTML(el, html) {
   const ov = el.id === 'editor', y = ov ? el.scrollTop : window.scrollY;
   el.innerHTML = html;
@@ -72,7 +80,7 @@ function edHTML() {
   let h = '';
   if (live) {
     h += `<div class="ed-top"><input class="wname" data-in="wname" value="${esc(w.name)}" aria-label="Workout name" maxlength="60"><button class="btn primary sm" data-act="finish">Finish</button></div>
-      <div class="ed-stats"><div><small>Time</small><b id="el-clock">${fmtClock((Date.now() - w.start) / 1000)}</b></div><div><small>Volume</small><b>${fmtVol(vol)}</b></div><div><small>Sets</small><b>${sets}</b></div></div>`;
+      <div class="ed-stats"><div><small>Time</small><b id="el-clock">${fmtClock((Date.now() - w.start) / 1000)}</b></div><div><small>Volume</small><b>${fmtVol(vol)}</b></div><div><small>Sets</small><b>${sets}</b></div></div><div class="timeline" id="el-est">${timeLine(w)}</div>`;
   } else {
     const mins = Math.max(1, Math.round(((w.end || w.start) - w.start) / 6e4));
     h += `<div class="ed-top"><button class="btn ghost sm" data-act="ed-cancel">Cancel</button><b>${EDIT.isNew ? 'Log workout' : 'Edit workout'}</b><button class="btn primary sm" data-act="ed-save">Save</button></div>

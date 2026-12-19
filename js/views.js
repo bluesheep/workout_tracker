@@ -35,8 +35,9 @@ function renderView() {
 setInterval(() => {   // live clocks
   if (!S.active) return;
   const t = fmtClock((Date.now() - S.active.start) / 1000);
-  const a = $('#el-clock'), b = $('#resume-clock');
+  const a = $('#el-clock'), b = $('#resume-clock'), c = $('#el-est');
   if (a && !EDIT) a.textContent = t; if (b) b.textContent = t;
+  if (c && !EDIT) c.innerHTML = timeLine(S.active);
 }, 1000);
 
 /* ============ TRAIN ============ */
@@ -67,10 +68,12 @@ function trainHTML() {
   if (needBackup) h += `<div class="card warn"><b>Back up your data</b><p class="muted">Everything lives in this browser only. ${S.settings.lastBackup ? 'Last backup ' + relDay(S.settings.lastBackup).toLowerCase() + '.' : 'You have never exported a backup.'}</p><button class="btn sm primary" data-act="export-json">Export backup</button></div>`;
   h += `<div class="card goal"><div><small>This week</small><div class="big">${n}<span class="muted"> / ${g} sessions</span></div><div class="dots">${dots}</div></div>
     <div class="streak"><b>${streak}</b><small>week streak 🔥</small></div></div>`;
-  h += `<button class="btn primary block big" data-act="start-empty">Start empty workout</button>`;
+  const nx = nextInRotation();
+  if (nx) h += `<div class="card next"><div><small>Up next · ${S.workouts.find(w => w.tplId && S.templates.some(t => t.rot && t.id === w.tplId)) ? 'alternating' : 'start here'}</small><div class="big">${esc(nx.name)}</div><small>${nx.ex.map(e => getEx(e.exId).name).join(' · ')}</small></div><button class="btn primary" data-act="tpl-start" data-id="${nx.id}">Start<small>~${Math.round(estTemplate(nx) / 60)} min</small></button></div>`;
+  h += `<button class="btn ${nx ? 'ghost' : 'primary'} block big" data-act="start-empty">Start empty workout</button>`;
   h += `<h2>Templates</h2>`;
   const ready = t => t.ex.map(e => ({ e, g: suggestNext(e.exId, { start: Date.now(), id: '' }) })).filter(x => x.g && x.g.kind === 'up').map(x => getEx(x.e.exId).name);
-  h += S.templates.length ? S.templates.map(t => `<div class="card tpl"><div class="tpl-main"><b>${esc(t.name)}</b><small>${t.ex.length} exercises · ${esc(t.ex.slice(0, 3).map(e => getEx(e.exId).name).join(', '))}${t.ex.length > 3 ? '…' : ''}</small>${ready(t).length ? `<small class="gold">📈 Ready to go up: ${esc(ready(t).join(', '))}</small>` : ''}</div>
+  h += S.templates.length ? S.templates.map(t => `<div class="card tpl"><div class="tpl-main"><b>${esc(t.name)}</b><small>${t.ex.length} exercises · ~${Math.round(estTemplate(t) / 60)} min · ${esc(t.ex.slice(0, 3).map(e => getEx(e.exId).name).join(', '))}${t.ex.length > 3 ? '…' : ''}</small>${ready(t).length ? `<small class="gold">📈 Ready to go up: ${esc(ready(t).join(', '))}</small>` : ''}</div>
     <button class="btn sm primary" data-act="tpl-start" data-id="${t.id}">Start</button><button class="icon" data-act="tpl-menu" data-id="${t.id}" aria-label="Template options">⋯</button></div>`).join('')
     : `<p class="muted">No templates yet. Finish a workout and tick “Save as new template”.</p>`;
   h += `<h2>Days since trained</h2><div class="rec">${muscleRecency().map(r => `<span class="rc ${r.cls}"><b>${r.d == null ? '–' : r.d}</b>${r.m}</span>`).join('')}</div>`;
@@ -84,7 +87,7 @@ ACT['tpl-menu'] = async el => {
   const k = await choiceDlg(t.name, [{ key: 'start', label: 'Start workout' }, { key: 'rename', label: 'Rename' }, { key: 'dup', label: 'Duplicate' }, { key: 'del', label: 'Delete', danger: true }]);
   if (k === 'start') startWorkout(t);
   else if (k === 'rename') { const v = await promptDlg({ title: 'Rename template', value: t.name }); if (v && v.trim()) { t.name = v.trim(); save(); renderView(); } }
-  else if (k === 'dup') { const c = clone(t); c.id = uid(); c.name += ' copy'; S.templates.push(c); save(); renderView(); }
+  else if (k === 'dup') { const c = clone(t); c.id = uid(); c.name += ' copy'; delete c.rot; delete c.order; S.templates.push(c); save(); renderView(); }
   else if (k === 'del' && await confirmDlg({ title: 'Delete template?', ok: 'Delete', danger: true })) { S.templates = S.templates.filter(x => x !== t); save(); renderView(); }
 };
 
@@ -314,7 +317,7 @@ function settingsHTML() {
     <div class="srow"><span>Accent</span><div class="swatches">${ACCENTS.map(c => `<button style="background:${c}" class="${s.accent === c ? 'on' : ''}" data-act="set-accent" data-k="${c}" aria-label="Accent ${c}"></button>`).join('')}</div></div></div>
     <h2>Training</h2><div class="card">
     <div class="srow"><span>Default rest (seconds)</span><input class="field sm" inputmode="numeric" data-in="set" data-k="rest" value="${s.rest}"></div>
-    ${sw('tips', 'Progression tips', 'Suggests when to add weight, after 2+ sessions of an exercise')}${sw('autoRest', 'Auto-start rest timer', 'When you tick a set')}${sw('sound', 'Timer sound')}${sw('vibrate', 'Vibrate when rest ends')}${sw('wake', 'Keep screen on', 'During a workout')}
+    <div class="srow"><span>Time budget (minutes)<small>Live workouts show whether you’ll finish in time</small></span><input class="field sm" inputmode="numeric" data-in="set" data-k="budget" value="${s.budget}"></div>${sw('tips', 'Progression tips', 'Suggests when to add weight, after 2+ sessions of an exercise')}${sw('autoRest', 'Auto-start rest timer', 'When you tick a set')}${sw('sound', 'Timer sound')}${sw('vibrate', 'Vibrate when rest ends')}${sw('wake', 'Keep screen on', 'During a workout')}
     <div class="srow"><span>Weekly session goal</span><input class="field sm" inputmode="numeric" data-in="set" data-k="goal" value="${s.goal}"></div>
     <div class="srow"><span>Bar weight (${u})</span><input class="field sm" inputmode="decimal" data-in="set" data-k="bar" value="${s.bar[u]}"></div>
     <div class="srow col"><span>Plates (${u}, per side)</span><input class="field" data-in="set" data-k="plates" value="${s.plates[u].join(', ')}"></div></div>
@@ -331,6 +334,7 @@ INP.set = el => {
   const k = el.dataset.k, u = unitLbl();
   if (el.type === 'checkbox') { S.settings[k] = el.checked; if (k === 'wake') el.checked ? wakeOn() : wakeOff(); if (k === 'sound' && el.checked) { unlockAudio(); beep(); } }
   else if (k === 'rest') { const n = parseInt(el.value); if (n >= 5) S.settings.rest = Math.min(n, 1200); }
+  else if (k === 'budget') { const n = parseInt(el.value); if (n >= 10 && n <= 240) S.settings.budget = n; }
   else if (k === 'goal') { const n = parseInt(el.value); if (n >= 1 && n <= 14) S.settings.goal = n; }
   else if (k === 'bar') { const n = parseNum(el.value); if (n >= 0) S.settings.bar[u] = n; }
   else if (k === 'plates') { const a = el.value.split(/[ ,;]+/).map(parseNum).filter(n => n > 0); if (a.length) S.settings.plates[u] = a; }
