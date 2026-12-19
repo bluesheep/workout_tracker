@@ -219,3 +219,8 @@ textarea.field { resize: vertical; min-height: 60px; }
 .toast.out { opacity: 0; transition: opacity .25s; }
 @media (min-width: 700px) { .backdrop { align-items: center; } .sheet { border-radius: 20px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.timeline { font-size: 13px; color: var(--mu); margin: -4px 2px 12px; } .timeline .over { color: var(--gold); font-weight: 650; }
+.card.next { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-color: var(--ac); background: color-mix(in srgb, var(--ac) 10%, var(--s1)); }
+.card.next small { display: block; } .card.next .big { font-size: 24px; }
+.card.next .btn { flex-direction: column; gap: 0; min-width: 84px; padding: 6px 14px; } .card.next .btn small { color: var(--ac-tx); opacity: .75; }

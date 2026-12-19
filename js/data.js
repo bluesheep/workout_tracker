@@ -67,17 +67,22 @@ const LIB = [];
   ]);
 })();
 
-// [name, equip, sets, reps]
+// [name, equip, sets, reps, restSeconds?]   rot = alternating rotation group, order = position in it
+// 'v' is the seed version: templates with a higher version than the user's saved data are added once.
+const SEED_VERSION = 2;
 const SEED_TEMPLATES = [
-  { name: 'Push', ex: [
+  { v: 1, name: 'Push', ex: [
     ['Bench Press','Barbell',5,5], ['Shoulder Press','Dumbbell',3,10], ['Incline Bench Press','Dumbbell',3,10],
     ['Lateral Raise','Dumbbell',3,15], ['Triceps Pushdown','Cable',3,12] ] },
-  { name: 'Pull', ex: [
+  { v: 1, name: 'Pull', ex: [
     ['Deadlift','Barbell',1,5], ['Pull-Up','Bodyweight',3,8], ['Bent-Over Row','Barbell',5,5],
     ['Seated Row','Cable',3,12], ['Face Pull','Cable',3,15], ['Bicep Curl','Barbell',3,10] ] },
-  { name: 'Legs', ex: [
+  { v: 1, name: 'Legs', ex: [
     ['Squat','Barbell',5,5], ['Romanian Deadlift','Barbell',3,8], ['Leg Press','Machine',3,12],
     ['Lying Leg Curl','Machine',3,12], ['Standing Calf Raise','Machine',4,12] ] },
-  { name: 'Row + Barbell', ex: [
-    ['Row Erg','Machine',1,null], ['Squat','Barbell',5,5], ['Bench Press','Barbell',5,5], ['Bent-Over Row','Barbell',5,5], ['Overhead Press','Barbell',5,5] ] },
+  // A/B 5x5 (squat every session, alternate the rest), built for ~1 hour including a row erg opener
+  { v: 2, name: '5×5 Workout A', rot: '5x5', order: 0, ex: [
+    ['Row Erg','Machine',1,null], ['Squat','Barbell',5,5,120], ['Bench Press','Barbell',5,5,120], ['Bent-Over Row','Barbell',5,5,90] ] },
+  { v: 2, name: '5×5 Workout B', rot: '5x5', order: 1, ex: [
+    ['Row Erg','Machine',1,null], ['Squat','Barbell',5,5,120], ['Overhead Press','Barbell',5,5,120], ['Deadlift','Barbell',1,5,180] ] },
 ];

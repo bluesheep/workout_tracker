@@ -10,7 +10,8 @@ Installable as a PWA and fully usable offline (handy for gym basements with no s
 - **Progression** – per-exercise charts (est. 1RM, max weight, volume; split, distance and time for cardio) and rule-based "time to go up" guidance. Tips only appear once an exercise has 2+ sessions. Default barbell rule: every set at 5 reps → add weight (+2.5 kg upper body, +5 kg lower body / deadlift). Override rep targets and step per exercise (⋯ → Progression target).
 - **Rest timer** – auto-starts on ✓, survives backgrounding, beeps/vibrates, −15/+15/skip.
 - **PR detection** – weight, estimated 1RM, rep and pace PRs flagged live and in history.
-- **Templates** – start from a template, update it when you finish. Includes a "Row + Barbell" starter.
+- **Templates** – start from a template, update it when you finish. Starters: Push / Pull / Legs and an alternating **5×5 Workout A / B** (squat every session; A adds bench + rows, B adds overhead press + one set of deadlifts). The Train screen suggests whichever of A/B you did *not* do last.
+- **Built for an hour** – templates show an estimated duration, and a live workout shows estimated time left against your time budget (Settings, default 60 min). Per-exercise rest times are set on the 5×5 templates (2 min squat/bench/press, 1.5 min rows, 3 min deadlift).
 - **Tools** – plate calculator (with visual bar), warm-up set generator, 1RM calculator, body-weight log, quick timers.
 - **History & stats** – calendar, weekly sessions/volume/time, sets per muscle, days since each muscle was trained, week streak toward your goal.
 - **Keep screen awake** during a workout, kg/lb, dark/light, backup/restore (JSON) and CSV export.
