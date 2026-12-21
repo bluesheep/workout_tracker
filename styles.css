@@ -206,6 +206,13 @@ textarea.field { resize: vertical; min-height: 60px; }
 .bars-h .bh { display: grid; grid-template-columns: 90px 1fr 36px; gap: 8px; align-items: center; padding: 4px 0; font-size: 14px; }
 .bh div { background: var(--s2); border-radius: 6px; height: 10px; overflow: hidden; } .bh i { display: block; height: 100%; background: var(--ac); border-radius: 6px; } .bh b { text-align: right; }
 .bars-h > small { display: block; margin-top: 6px; }
+.prog { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 8px; color: inherit; font: inherit; cursor: pointer; }
+.prog { row-gap: 4px; } .pg-t { grid-column: 1 / -1; font-size: 16px; }
+.pg-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pg-r { display: flex; flex-direction: column; align-items: flex-end; text-align: right; } .pg-r b { font-size: 20px; line-height: 1.1; } .pg-r b small { font-size: 12px; color: var(--mu); font-weight: 500; }
+.pg-r small { font-size: 11px; white-space: nowrap; } .ok { color: var(--ok); }
+.pg-n { font-weight: 650; } .pg-n.up { color: var(--ok); } .pg-n.reps { color: var(--ac); } .pg-n.hold, .pg-n.deload { color: var(--gold); } .pg-n.return { color: #7dd3fc; }
+.spark path { fill: none; stroke: var(--ac); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } .spark circle { fill: var(--ac); }
 .li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 8px; }
 .li span { display: flex; flex-direction: column; }
 .chart-readout { min-height: 22px; font-size: 14px; color: var(--mu); margin-bottom: 4px; } .chart-readout b { color: var(--tx); }

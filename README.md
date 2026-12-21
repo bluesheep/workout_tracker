@@ -13,6 +13,7 @@ Installable as a PWA and fully usable offline (handy for gym basements with no s
 - **Templates** – start from a template, update it when you finish. Starters: Push / Pull / Legs and an alternating **5×5 Workout A / B** (squat every session; A adds bench + rows, B adds overhead press + one set of deadlifts). The Train screen suggests whichever of A/B you did *not* do last.
 - **Built for an hour** – templates show an estimated duration, and a live workout shows estimated time left against your time budget (Settings, default 60 min). Per-exercise rest times are set on the 5×5 templates (2 min squat/bench/press, 1.5 min rows, 3 min deadlift).
 - **Tools** – plate calculator (with visual bar), warm-up set generator, 1RM calculator, body-weight log, quick timers.
+- **Lift progress** – Stats tab lists every weighted lift trained in the last 6 weeks: current top weight with a trend sparkline, change since your first session, last set scheme (e.g. 5×5 or 5/5/4/4/3) and the next-weight tip. Tap one for the full chart.
 - **History & stats** – calendar, weekly sessions/volume/time, sets per muscle, days since each muscle was trained, week streak toward your goal. Compound lifts also credit secondary muscles (e.g. rows → biceps and shoulders, bench → triceps and shoulders) as half a set; see `SECONDARY` in `js/data.js`.
 - **Keep screen awake** during a workout, kg/lb, dark/light, backup/restore (JSON) and CSV export.
 

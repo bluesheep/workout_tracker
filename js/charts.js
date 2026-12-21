@@ -56,5 +56,16 @@ const Charts = (() => {
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.label || 'Chart'}">${ax(tk, Y, fmtY)}${rects}${goal}</svg></div>`;
   }
 
-  return { line, bars, ticks };
+  /** tiny trend line, no axes. values oldest -> newest */
+  function spark(values, o = {}) {
+    const w = o.w || 84, h = o.h || 30, p = 3;
+    if (!values.length) return '';
+    const lo = Math.min(...values), hi = Math.max(...values), rng = hi - lo;
+    const X = i => values.length === 1 ? w / 2 : r6(p + i / (values.length - 1) * (w - 2 * p));
+    const Y = v => rng ? r6(h - p - (v - lo) / rng * (h - 2 * p)) : h / 2;
+    const d = values.map((v, i) => (i ? 'L' : 'M') + X(i) + ' ' + Y(v)).join(' '), n = values.length - 1;
+    return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${n ? `<path d="${d}"/>` : ''}<circle cx="${X(n)}" cy="${Y(values[n])}" r="3"/></svg>`;
+  }
+
+  return { line, bars, ticks, spark };
 })();
