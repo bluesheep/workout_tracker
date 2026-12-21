@@ -99,6 +99,9 @@ const LIBMAP = new Map(LIB.map(e => [e.id, e]));
 function getEx(id) {
   return LIBMAP.get(id) || S.customEx.find(e => e.id === id) || { id, name: 'Unknown exercise', muscle: 'Other', equip: '', type: 'wr' };
 }
+/** primary muscle first, then secondaries (secondaries count as half a set) */
+const musclesOf = e => [[e.muscle, 1], ...(e.sec || []).map(m => [m, 0.5])];
+const musLabel = e => e.sec && e.sec.length ? `${e.muscle} + ${e.sec.join(', ')}` : e.muscle;
 const exLabel = e => e.equip && e.equip !== 'Bodyweight' ? `${e.name} (${e.equip})` : e.name;
 const allEx = () => LIB.concat(S.customEx);
 

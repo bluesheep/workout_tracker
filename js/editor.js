@@ -116,7 +116,7 @@ function exCard(w, ex, ei, prs) {
   const head = t === 'time' ? ['', 'SECS'] : t === 'cardio' ? ['METRES', 'TIME'] : [(t === 'bw' ? '+' : '') + unitLbl().toUpperCase(), 'REPS'];
   const rows = ex.sets.map((s, si) => setRow(ex, ei, s, si, t, prev, prs[ei + ':' + si])).join('');
   return `<section class="card ex">
-    <header class="ex-h"><button class="ex-n" data-act="exstats" data-ei="${ei}"><b>${esc(exLabel(def))}</b><small>${esc(def.muscle)}${ex.rest ? ' · ⏱ ' + fmtClock(ex.rest) : ''}</small></button>
+    <header class="ex-h"><button class="ex-n" data-act="exstats" data-ei="${ei}"><b>${esc(exLabel(def))}</b><small>${esc(musLabel(def))}${ex.rest ? ' · ⏱ ' + fmtClock(ex.rest) : ''}</small></button>
     <button class="icon" data-act="exmenu" data-ei="${ei}" aria-label="Exercise options">⋯</button></header>
     ${tipHTML(ex, ei, w, def)}
     ${ex.note != null ? `<input class="note-in" data-in="exnote" data-ei="${ei}" value="${esc(ex.note)}" placeholder="Note (seat height, tempo…)" maxlength="120">` : ''}
@@ -350,7 +350,7 @@ function pickExercise({ title = 'Add exercises', multi = true, onDone }) {
     const items = allEx().filter(e => (mus === 'All' || e.muscle === mus) && toks.every(t => (e.name + ' ' + e.equip + ' ' + e.muscle).toLowerCase().includes(t)))
       .sort((a, b) => (usage.get(b.id) || 0) - (usage.get(a.id) || 0) || a.name.localeCompare(b.name));
     list.innerHTML = `<button class="pi create" data-new><span class="pn">＋ Create custom exercise${q ? ` “${esc(q)}”` : ''}</span></button>` +
-      items.map(e => `<button class="pi ${sel.includes(e.id) ? 'on' : ''}" data-id="${esc(e.id)}"><span class="pn">${esc(exLabel(e))}</span><small>${esc(e.muscle)}${usage.get(e.id) ? ' · ' + usage.get(e.id) + '×' : ''}</small><i class="tick">✓</i></button>`).join('') +
+      items.map(e => `<button class="pi ${sel.includes(e.id) ? 'on' : ''}" data-id="${esc(e.id)}"><span class="pn">${esc(exLabel(e))}</span><small>${esc(musLabel(e))}${usage.get(e.id) ? ' · ' + usage.get(e.id) + '×' : ''}</small><i class="tick">✓</i></button>`).join('') +
       (items.length ? '' : '<p class="muted center">No matches</p>');
     if (go) { go.disabled = !sel.length; go.textContent = sel.length ? `Add ${sel.length} exercise${sel.length > 1 ? 's' : ''}` : 'Add'; }
   }
