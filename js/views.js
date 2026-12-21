@@ -169,11 +169,40 @@ function statsHTML() {
   return `<h1>Stats</h1>
     <div class="tiles"><div class="tile"><b>${ws.length}</b><small>Workouts</small></div><div class="tile"><b>${ws.filter(w => w.start > monthAgo).length}</b><small>Last 30 days</small></div>
     <div class="tile"><b>${fmtVol(sum(ws.map(workoutVolume)))}</b><small>Total lifted</small></div><div class="tile"><b>${fmtDur(totalMs)}</b><small>Time training</small></div></div>
+    ${liftProgressHTML()}
     <h2>Weekly</h2><div class="card"><div class="seg" id="stat-seg">${[['sessions', 'Sessions'], ['volume', 'Volume'], ['time', 'Time']].map(([k, l]) => `<button class="${M === k ? 'on' : ''}" data-act="stat-metric" data-k="${k}">${l}</button>`).join('')}</div>
     ${Charts.bars(series, { goal: M === 'sessions' ? S.settings.goal : 0, label: 'Weekly ' + M })}</div>
     <h2>Sets per muscle · 30 days</h2><div class="card bars-h">${musRows.length ? musRows.map(([k, v]) => `<div class="bh"><span>${k}</span><div><i style="width:${v / mmax * 100}%"></i></div><b>${rnd(v, 1)}</b></div>`).join('') + '<small class="muted">Secondary muscles count as ½ set (e.g. rows → biceps).</small>' : '<p class="muted">Nothing in the last 30 days.</p>'}</div>
     ${recent.length ? `<h2>Recent PRs</h2><div class="card">${recent.map(r => `<div class="prrow"><span>🏆 ${esc(getEx(r.e.exId).name)}</span><span>${prevTxt(getEx(r.e.exId).type, r.s, true)}</span><small>${fmtShort(r.w.start)}</small></div>`).join('')}</div>` : ''}
     <h2>Exercises</h2><input class="field search" type="search" placeholder="Search your exercises" data-in="statq" value="${esc(STAT.q)}"><div id="stat-exlist">${exListHTML(exStat)}</div>`;
+}
+/* ---------- lift progress: weighted lifts trained in the last 6 weeks ---------- */
+const PROG_WINDOW = 42 * DAY, PROG_POINTS = 12;
+const NEXT_TXT = { up: g => `Next: ${fmtW(g.w)} ${unitLbl()} ↑`, reps: g => `Next: ${fmtW(g.w)} ${unitLbl()}, aim ${g.reps} reps`,
+  hold: g => `Next: repeat ${fmtW(g.w)} ${unitLbl()}`, deload: g => `Next: deload to ${fmtW(g.w)} ${unitLbl()}`, return: g => `Next: ease back at ${fmtW(g.w)} ${unitLbl()}` };
+function liftProgress() {
+  const since = Date.now() - PROG_WINDOW, ids = new Map();
+  for (const w of S.workouts) if (w.start >= since) for (const e of w.exercises) if (getEx(e.exId).type === 'wr' && e.sets.some(isWork)) ids.set(e.exId, (ids.get(e.exId) || 0) + 1);
+  return [...ids.entries()].map(([id, recent]) => {
+    const ss = sessionsFor(id).reverse().map(x => { const work = sessionWork(x).filter(isWork), top = Math.max(0, ...work.map(s => s.w || 0)); return { x, work, top }; }).filter(r => r.top > 0);
+    if (!ss.length) return null;
+    const last = ss[ss.length - 1], at = last.work.filter(s => (s.w || 0) >= last.top - 1e-6), reps = at.map(s => s.r || 0);
+    return { id, def: getEx(id), recent, ss, last, first: ss[0], scheme: reps.every(r => r === reps[0]) ? `${reps.length}×${reps[0]}` : reps.join('/'),
+      next: suggestNext(id, { start: Date.now(), id: '' }) };
+  }).filter(Boolean).sort((a, b) => b.recent - a.recent || b.last.x.w.start - a.last.x.w.start);
+}
+function liftProgressHTML() {
+  const rows = liftProgress(); if (!rows.length) return '';
+  const u = unitLbl();
+  return `<h2>Lift progress · 6 weeks</h2>` + rows.map(r => {
+    const delta = r.last.top - r.first.top, n = r.ss.length;
+    const nxt = r.next && NEXT_TXT[r.next.kind] ? `<small class="pg-n ${r.next.kind}">${NEXT_TXT[r.next.kind](r.next)}</small>`
+      : S.settings.tips && n < TIP_MIN_SESSIONS ? `<small class="pg-n muted">Next-weight tip after ${TIP_MIN_SESSIONS} sessions</small>` : '';
+    return `<button class="card prog" data-act="exstat-open" data-id="${esc(r.id)}">
+      <b class="pg-t">${esc(exLabel(r.def))}</b><span class="pg-l"><small class="muted">Last ${r.scheme} @ ${fmtW(r.last.top)} ${u} · ${relDay(r.last.x.w.start).toLowerCase()}</small>${nxt}</span>
+      ${Charts.spark(r.ss.slice(-PROG_POINTS).map(x => x.top))}
+      <span class="pg-r"><b>${fmtW(r.last.top)}<small> ${u}</small></b><small class="${delta > 0 ? 'ok' : 'muted'}">${n < 2 ? 'first' : (delta > 0 ? '+' : delta < 0 ? '−' : '±') + fmtW(Math.abs(delta)) + ' since ' + fmtShort(r.first.x.w.start)}</small></span></button>`;
+  }).join('');
 }
 function exListHTML(map) {
   if (!map) { map = new Map(); S.workouts.forEach(w => w.exercises.forEach(e => { const s = map.get(e.exId) || { n: 0, last: 0 }; s.n++; s.last = Math.max(s.last, w.start); map.set(e.exId, s); })); }
