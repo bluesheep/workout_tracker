@@ -67,6 +67,36 @@ const LIB = [];
   ]);
 })();
 
+// Secondary muscles for compound lifts: [name, equip, ...muscles]. Each set counts as half a set for these
+// in "Sets per muscle" and resets their "Days since trained". Primary muscle stays as above.
+const SECONDARY = [
+  ['Bench Press','Barbell','Triceps','Shoulders'], ['Incline Bench Press','Barbell','Shoulders','Triceps'],
+  ['Decline Bench Press','Barbell','Triceps'], ['Bench Press','Dumbbell','Triceps','Shoulders'],
+  ['Incline Bench Press','Dumbbell','Shoulders','Triceps'], ['Chest Press','Machine','Triceps','Shoulders'],
+  ['Push-Up','Bodyweight','Triceps','Shoulders'], ['Chest Dip','Bodyweight','Triceps','Shoulders'],
+  ['Deadlift','Barbell','Hamstrings','Glutes'], ['Rack Pull','Barbell','Glutes','Hamstrings'],
+  ['Pull-Up','Bodyweight','Biceps'], ['Chin-Up','Bodyweight','Biceps'], ['Lat Pulldown','Cable','Biceps'],
+  ['Bent-Over Row','Barbell','Biceps','Shoulders'], ['One-Arm Row','Dumbbell','Biceps','Shoulders'],
+  ['Seated Row','Cable','Biceps','Shoulders'], ['T-Bar Row','Barbell','Biceps','Shoulders'],
+  ['Chest-Supported Row','Machine','Biceps','Shoulders'], ['Back Extension','Bodyweight','Glutes','Hamstrings'],
+  ['Overhead Press','Barbell','Triceps'], ['Shoulder Press','Dumbbell','Triceps'], ['Shoulder Press','Machine','Triceps'],
+  ['Arnold Press','Dumbbell','Triceps'], ['Face Pull','Cable','Back'], ['Rear Delt Fly','Dumbbell','Back'],
+  ['Reverse Fly','Machine','Back'], ['Upright Row','Barbell','Back'],
+  ['Close-Grip Bench Press','Barbell','Chest'], ['Triceps Dip','Bodyweight','Chest','Shoulders'],
+  ['Squat','Barbell','Glutes'], ['Front Squat','Barbell','Glutes','Core'], ['Squat','Smith Machine','Glutes'],
+  ['Leg Press','Machine','Glutes'], ['Hack Squat','Machine','Glutes'], ['Bulgarian Split Squat','Dumbbell','Glutes'],
+  ['Walking Lunge','Dumbbell','Glutes'], ['Goblet Squat','Dumbbell','Glutes'],
+  ['Romanian Deadlift','Barbell','Glutes','Back'], ['Romanian Deadlift','Dumbbell','Glutes','Back'],
+  ['Stiff-Leg Deadlift','Barbell','Glutes','Back'], ['Good Morning','Barbell','Glutes','Back'],
+  ['Hip Thrust','Barbell','Hamstrings'], ['Step-Up','Dumbbell','Quads'],
+  ['Kettlebell Swing','Kettlebell','Glutes','Hamstrings'], ['Clean and Press','Barbell','Shoulders','Back'],
+  ['Thruster','Barbell','Quads','Shoulders'],
+];
+(function () {
+  const byId = new Map(LIB.map(e => [e.id, e]));
+  SECONDARY.forEach(([name, equip, ...m]) => { const e = byId.get(exId(name, equip)); if (e) e.sec = m; else console.warn('SECONDARY: unknown exercise', name, equip); });
+})();
+
 // [name, equip, sets, reps, restSeconds?]   rot = alternating rotation group, order = position in it
 // 'v' is the seed version: templates with a higher version than the user's saved data are added once.
 const SEED_VERSION = 2;

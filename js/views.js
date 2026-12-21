@@ -51,7 +51,7 @@ function weekStreak() {
 function muscleRecency() {
   const last = {}, now = Date.now();
   for (const w of S.workouts) for (const e of w.exercises) {
-    const m = getEx(e.exId).muscle; if (!(m in last)) last[m] = w.start;
+    for (const [m] of musclesOf(getEx(e.exId))) if (!(m in last)) last[m] = w.start;
   }
   return MUSCLES.filter(m => m !== 'Cardio' && m !== 'Full Body').map(m => {
     const d = m in last ? dayDiff(now, last[m]) : null;
@@ -161,7 +161,7 @@ function statsHTML() {
   const M = STAT.metric;
   const fn = M === 'sessions' ? () => 1 : M === 'volume' ? w => toDisp(workoutVolume(w)) : w => ((w.end || w.start) - w.start) / 6e4;
   const series = weeklySeries(12, fn).map(r => ({ label: fmtShort(r.ts).replace(' ', '\u00a0'), value: rnd(r.value, 0), tip: `Week of ${fmtShort(r.ts)}: <b>${Math.round(r.value).toLocaleString('en-GB')}${M === 'volume' ? ' ' + unitLbl() : M === 'time' ? ' min' : ' sessions'}</b>` }));
-  const mus = {}; ws.filter(w => w.start > monthAgo).forEach(w => w.exercises.forEach(e => { const k = getEx(e.exId).muscle; mus[k] = (mus[k] || 0) + e.sets.filter(isWork).length; }));
+  const mus = {}; ws.filter(w => w.start > monthAgo).forEach(w => w.exercises.forEach(e => { const n = e.sets.filter(isWork).length; if (n) musclesOf(getEx(e.exId)).forEach(([k, f]) => { mus[k] = (mus[k] || 0) + n * f; }); }));
   const musRows = Object.entries(mus).sort((a, b) => b[1] - a[1]), mmax = musRows.length ? musRows[0][1] : 1;
   const exStat = new Map();
   ws.forEach(w => w.exercises.forEach(e => { const s = exStat.get(e.exId) || { n: 0, last: 0 }; s.n++; s.last = Math.max(s.last, w.start); exStat.set(e.exId, s); }));
@@ -171,7 +171,7 @@ function statsHTML() {
     <div class="tile"><b>${fmtVol(sum(ws.map(workoutVolume)))}</b><small>Total lifted</small></div><div class="tile"><b>${fmtDur(totalMs)}</b><small>Time training</small></div></div>
     <h2>Weekly</h2><div class="card"><div class="seg" id="stat-seg">${[['sessions', 'Sessions'], ['volume', 'Volume'], ['time', 'Time']].map(([k, l]) => `<button class="${M === k ? 'on' : ''}" data-act="stat-metric" data-k="${k}">${l}</button>`).join('')}</div>
     ${Charts.bars(series, { goal: M === 'sessions' ? S.settings.goal : 0, label: 'Weekly ' + M })}</div>
-    <h2>Sets per muscle · 30 days</h2><div class="card bars-h">${musRows.length ? musRows.map(([k, v]) => `<div class="bh"><span>${k}</span><div><i style="width:${v / mmax * 100}%"></i></div><b>${v}</b></div>`).join('') : '<p class="muted">Nothing in the last 30 days.</p>'}</div>
+    <h2>Sets per muscle · 30 days</h2><div class="card bars-h">${musRows.length ? musRows.map(([k, v]) => `<div class="bh"><span>${k}</span><div><i style="width:${v / mmax * 100}%"></i></div><b>${rnd(v, 1)}</b></div>`).join('') + '<small class="muted">Secondary muscles count as ½ set (e.g. rows → biceps).</small>' : '<p class="muted">Nothing in the last 30 days.</p>'}</div>
     ${recent.length ? `<h2>Recent PRs</h2><div class="card">${recent.map(r => `<div class="prrow"><span>🏆 ${esc(getEx(r.e.exId).name)}</span><span>${prevTxt(getEx(r.e.exId).type, r.s, true)}</span><small>${fmtShort(r.w.start)}</small></div>`).join('')}</div>` : ''}
     <h2>Exercises</h2><input class="field search" type="search" placeholder="Search your exercises" data-in="statq" value="${esc(STAT.q)}"><div id="stat-exlist">${exListHTML(exStat)}</div>`;
 }
@@ -179,7 +179,7 @@ function exListHTML(map) {
   if (!map) { map = new Map(); S.workouts.forEach(w => w.exercises.forEach(e => { const s = map.get(e.exId) || { n: 0, last: 0 }; s.n++; s.last = Math.max(s.last, w.start); map.set(e.exId, s); })); }
   const q = STAT.q.toLowerCase().trim();
   const rows = [...map.entries()].map(([id, s]) => ({ id, def: getEx(id), ...s })).filter(r => !q || exLabel(r.def).toLowerCase().includes(q)).sort((a, b) => b.last - a.last);
-  return rows.map(r => `<button class="card li" data-act="exstat-open" data-id="${esc(r.id)}"><span><b>${esc(exLabel(r.def))}</b><small>${r.def.muscle} · ${r.n}×</small></span><small>${relDay(r.last)} ›</small></button>`).join('') || '<p class="muted center">No matches</p>';
+  return rows.map(r => `<button class="card li" data-act="exstat-open" data-id="${esc(r.id)}"><span><b>${esc(exLabel(r.def))}</b><small>${esc(musLabel(r.def))} · ${r.n}×</small></span><small>${relDay(r.last)} ›</small></button>`).join('') || '<p class="muted center">No matches</p>';
 }
 INP.statq = el => { STAT.q = el.value; $('#stat-exlist').innerHTML = exListHTML(); };
 ACT['stat-metric'] = el => { STAT.metric = el.dataset.k; renderView(); };
