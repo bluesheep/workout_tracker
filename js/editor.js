@@ -28,6 +28,8 @@ function newWorkout(name) {
   const now = Date.now();
   return { id: uid(), name: name || defaultName(now), start: now, end: null, notes: '', tplId: null, exercises: [] };
 }
+/** warm-ups always come first; order is otherwise preserved */
+const warmFirst = sets => [...sets.filter(s => s.t === 'W'), ...sets.filter(s => s.t !== 'W')];
 function buildSets(id, w, tplSets, done) {
   const last = sessionsFor(id, { before: w.start, exclude: w.id })[0];
   const prevW = last ? last.sets.filter(s => s.t === 'W') : [], prevN = last ? last.sets.filter(s => s.t !== 'W') : [];
@@ -37,7 +39,7 @@ function buildSets(id, w, tplSets, done) {
     : [{ t: 'N' }, { t: 'N' }, { t: 'N' }];
   const base = tplSets && tplSets.length ? tplSets : last ? last.sets.map(s => ({ t: s.t, w: s.w, r: s.r, d: s.d })) : blank();
   let iw = 0, inn = 0;
-  return base.map(b => {
+  return warmFirst(base).map(b => {
     const p = (b.t === 'W' ? prevW : prevN)[b.t === 'W' ? iw++ : inn++];
     const o = { w: p ? p.w : (b.w ?? null), r: p ? p.r : (b.r ?? null), t: b.t || 'N', done: !!done };
     const dd = p ? p.d : b.d; if (def.type === 'cardio') o.d = dd ?? null;
@@ -201,7 +203,7 @@ ACT.setmenu = async el => {
     { key: 'del', label: 'Delete set', danger: true }]);
   if (!k) return;
   const ex = curW().exercises[ei];
-  if (k === 'del') ex.sets.splice(si, 1); else ex.sets[si].t = k;
+  if (k === 'del') ex.sets.splice(si, 1); else { ex.sets[si].t = k; ex.sets = warmFirst(ex.sets); }
   save(); refresh();
 };
 ACT.applytip = el => {
