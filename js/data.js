@@ -65,6 +65,16 @@ const LIB = [];
   add('Full Body', [
     ['Kettlebell Swing','Kettlebell'], ['Clean and Press','Barbell'], ['Thruster','Barbell'], ['Burpee','Bodyweight','bw'],
   ]);
+
+  // Landmine: equip is blank where the name already says it (avoids "Landmine Press (Landmine)"), and is never
+  // 'Barbell', which would default these to 5x5. The two-handed landmine row is T-Bar Row, above.
+  add('Shoulders', [['Landmine Press',''], ['Single-Arm Landmine Press',''], ['Half-Kneeling Landmine Press','']]);
+  add('Chest', [['Landmine Squeeze Press','']]);
+  add('Back', [['Meadows Row','Landmine']]);
+  add('Quads', [['Landmine Squat',''], ['Landmine Hack Squat',''], ['Landmine Reverse Lunge','']]);
+  add('Hamstrings', [['Landmine Romanian Deadlift',''], ['Single-Leg Landmine Romanian Deadlift','']]);
+  add('Core', [['Landmine Rotation','']]);
+  add('Full Body', [['Landmine Thruster',''], ['Landmine Clean and Press','']]);
 })();
 
 // Secondary muscles for compound lifts: [name, equip, ...muscles]. Each set counts as half a set for these
@@ -91,6 +101,12 @@ const SECONDARY = [
   ['Hip Thrust','Barbell','Hamstrings'], ['Step-Up','Dumbbell','Quads'],
   ['Kettlebell Swing','Kettlebell','Glutes','Hamstrings'], ['Clean and Press','Barbell','Shoulders','Back'],
   ['Thruster','Barbell','Quads','Shoulders'],
+  ['Landmine Press','','Triceps','Chest'], ['Single-Arm Landmine Press','','Triceps','Chest'],
+  ['Half-Kneeling Landmine Press','','Triceps','Chest'], ['Landmine Squeeze Press','','Triceps','Shoulders'],
+  ['Meadows Row','Landmine','Biceps','Shoulders'],
+  ['Landmine Squat','','Glutes'], ['Landmine Hack Squat','','Glutes'], ['Landmine Reverse Lunge','','Glutes'],
+  ['Landmine Romanian Deadlift','','Glutes','Back'], ['Single-Leg Landmine Romanian Deadlift','','Glutes','Back'],
+  ['Landmine Thruster','','Quads','Shoulders'], ['Landmine Clean and Press','','Shoulders','Back'],
 ];
 (function () {
   const byId = new Map(LIB.map(e => [e.id, e]));

@@ -1,5 +1,5 @@
 /* Offline-first service worker: serve from cache, refresh in the background (stale-while-revalidate). */
-const VERSION = 'gymlog-v1.3.1';
+const VERSION = 'gymlog-v1.3.2';
 const ASSETS = ['./', 'index.html', 'styles.css', 'js/data.js', 'js/charts.js', 'js/core.js', 'js/editor.js', 'js/views.js', 'js/main.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
