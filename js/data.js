@@ -71,7 +71,7 @@ const LIB = [];
   add('Shoulders', [['Landmine Press',''], ['Single-Arm Landmine Press',''], ['Half-Kneeling Landmine Press','']]);
   add('Chest', [['Landmine Squeeze Press','']]);
   add('Back', [['Meadows Row','Landmine']]);
-  add('Quads', [['Landmine Squat',''], ['Landmine Hack Squat',''], ['Landmine Reverse Lunge','']]);
+  add('Quads', [['Landmine Squat',''], ['Landmine Hack Squat',''], ['Landmine Reverse Lunge',''], ['Landmine Lateral Lunge','']]);
   add('Hamstrings', [['Landmine Romanian Deadlift',''], ['Single-Leg Landmine Romanian Deadlift','']]);
   add('Core', [['Landmine Rotation','']]);
   add('Full Body', [['Landmine Thruster',''], ['Landmine Clean and Press','']]);
@@ -104,7 +104,7 @@ const SECONDARY = [
   ['Landmine Press','','Triceps','Chest'], ['Single-Arm Landmine Press','','Triceps','Chest'],
   ['Half-Kneeling Landmine Press','','Triceps','Chest'], ['Landmine Squeeze Press','','Triceps','Shoulders'],
   ['Meadows Row','Landmine','Biceps','Shoulders'],
-  ['Landmine Squat','','Glutes'], ['Landmine Hack Squat','','Glutes'], ['Landmine Reverse Lunge','','Glutes'],
+  ['Landmine Squat','','Glutes'], ['Landmine Hack Squat','','Glutes'], ['Landmine Reverse Lunge','','Glutes'], ['Landmine Lateral Lunge','','Glutes'],
   ['Landmine Romanian Deadlift','','Glutes','Back'], ['Single-Leg Landmine Romanian Deadlift','','Glutes','Back'],
   ['Landmine Thruster','','Quads','Shoulders'], ['Landmine Clean and Press','','Shoulders','Back'],
 ];
